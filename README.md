@@ -1,6 +1,6 @@
-# Portofolio Khair — Lat-5a: RESTful API (GET Endpoints)
+# Portofolio Khair — Lat-5b: RESTful API (POST, Form Request & Validasi)
 
-Branch ini menambahkan **REST API publik read-only** di atas database dari Lat-4b.
+Branch ini menambahkan endpoint **`POST /api/portfolio/messages`** (kirim pesan kontak) lengkap dengan **FormRequest**, **sanitasi XSS**, dan **rate limiting**, di atas API GET dari Lat-5a.
 
 > **Identitas:** Nama: Alfa Mahmud Khair · NPM: *(isi NPM kamu)*
 
@@ -25,6 +25,7 @@ php artisan serve
 | GET | `/projects/{slug}` | Detail satu proyek | 200 / 404 jika slug tidak ada |
 | GET | `/experiences` | Riwayat pengalaman | 200 |
 | GET | `/certificates` | Sertifikat | 200 |
+| **POST** | `/messages` | Kirim pesan kontak (maks 5 request/menit per IP) | **201** / **422** / 429 |
 
 `/projects` juga mendukung query opsional: `?featured=true`, `?search=kata`, `?sort=latest|oldest|title`, `?page=1&per_page=6` (maks 20). Tanpa `page`/`per_page` semua proyek dikembalikan; dengan keduanya respons memuat blok `meta` paginasi.
 
@@ -40,6 +41,49 @@ php artisan serve
 
 Error memakai bentuk yang sama: `{"status":"error","message":"Data tidak ditemukan.","data":null}` (HTTP 404).
 Kolom `created_at`/`updated_at` sengaja tidak ditampilkan.
+
+## Endpoint POST: `/api/portfolio/messages`
+
+Body JSON (semua wajib):
+
+| Field | Aturan |
+| --- | --- |
+| `sender_name` | string, 3–100 karakter |
+| `sender_email` | email valid (`email:rfc,dns`), maks 255 |
+| `subject` | string, 3–150 karakter |
+| `body` | string, 10–2000 karakter |
+
+**Sukses: `201 Created`**
+
+```json
+{ "status": "success", "message": "Pesan Anda berhasil dikirim! Terima kasih telah menghubungi saya.",
+  "data": { "id": 1, "sender_name": "Budi Santoso", "sender_email": "budi@example.com", "subject": "Ajakan kolaborasi", "body": "...", "created_at": "15 Desember 2026, 10:30" } }
+```
+
+**Gagal validasi: `422 Unprocessable Entity`** (selalu JSON, walau tanpa header `Accept`)
+
+```json
+{ "status": "error", "message": "Validasi data gagal. Silakan periksa kembali form isian Anda.",
+  "errors": { "subject": ["Subjek pesan wajib diisi."] } }
+```
+
+**Terlalu banyak request: `429 Too Many Requests`** (middleware `throttle:5,1`).
+
+### Contoh cURL
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/portfolio/messages \
+  -H "Accept: application/json" -H "Content-Type: application/json" \
+  -d '{"sender_name":"Budi Santoso","sender_email":"budi@gmail.com","subject":"Halo","body":"Saya tertarik bekerja sama denganmu."}'
+```
+
+### Lapisan keamanan
+
+- **FormRequest** (`app/Http/Requests/StoreMessageRequest.php`): aturan validasi terpisah dari controller.
+- **Whitelist `$fillable`** di model `Message`: `is_read` tidak bisa diisi dari request (mass assignment aman).
+- **`strip_tags()`** pada nama, subjek, dan isi pesan: mencegah Stored XSS.
+- **Rate limiting** 5 request/menit/IP: mencegah spam.
+- Validasi DNS pada email (`email:rfc,dns`) aktif di production; dilewati hanya saat `APP_ENV=testing`.
 
 ## Apa itu N+1 Query Problem? *(tulis ulang dengan kata-katamu sendiri)*
 
@@ -64,4 +108,4 @@ php artisan route:list --path=api/portfolio   # harus tampil 6 rute GET
 
 ### Bukti pengujian Postman / Thunder Client
 
-*(Tempel screenshot di sini: 5 endpoint 200 OK dan satu 404 untuk slug tidak valid.)*
+*(Tempel screenshot di sini: POST gagal → 422, POST berhasil → 201, dan baris data di tabel `messages`.)*
