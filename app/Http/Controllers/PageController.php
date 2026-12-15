@@ -2,11 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Support\Facades\DB;
+
 class PageController extends Controller
 {
     public function home()
     {
-        return view('pages.home');
+        $connection = DB::connection();
+        $connection->getPdo();
+
+        return view('welcome', [
+            'databaseName' => $connection->getDatabaseName(),
+        ]);
     }
 
     public function about()

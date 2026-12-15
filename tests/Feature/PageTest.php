@@ -12,4 +12,14 @@ class PageTest extends TestCase
             $this->get($url)->assertOk();
         }
     }
+
+    public function test_welcome_menampilkan_identitas_versi_dan_database(): void
+    {
+        $this->get('/')
+            ->assertOk()
+            ->assertSee(config('student.name'))
+            ->assertSee(config('student.id'))
+            ->assertSee(app()->version())
+            ->assertSee(':memory:');
+    }
 }

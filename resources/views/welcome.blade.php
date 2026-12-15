@@ -273,5 +273,12 @@
         @if (Route::has('login'))
             <div class="h-14.5 hidden lg:block"></div>
         @endif
+        <aside aria-label="Identitas pengembang" style="position:fixed;bottom:20px;right:20px;z-index:50;max-width:calc(100vw - 40px);padding:16px 24px;border-radius:12px;background:#1e40af;color:#fff;font-family:sans-serif;font-size:14px;line-height:1.6;box-shadow:0 4px 20px rgba(0,0,0,.3)">
+            <strong>Identitas Pengembang</strong><br>
+            Nama: {{ config('student.name') }}<br>
+            NIM: {{ config('student.id') }}<br>
+            Status: Laravel {{ app()->version() }} berjalan<br>
+            Database: {{ $databaseName }} terhubung
+        </aside>
     </body>
 </html>
