@@ -8,6 +8,13 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call(ProjectSeeder::class);
+        // Skill harus ada sebelum ProjectSeeder (pivot project_skill butuh skill_id).
+        $this->call([
+            ProfileSeeder::class,
+            SkillSeeder::class,
+            ProjectSeeder::class,
+            ExperienceSeeder::class,
+            CertificateSeeder::class,
+        ]);
     }
 }

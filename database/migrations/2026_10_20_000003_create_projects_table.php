@@ -11,10 +11,13 @@ return new class extends Migration
         Schema::create('projects', function (Blueprint $table) {
             $table->id();
             $table->string('title');
-            $table->text('description');
-            $table->string('tech_stack');
+            $table->string('slug')->unique(); // URL ramah SEO, misal: "aplikasi-kasir-umkm"
+            $table->string('summary');        // Deskripsi 1-2 baris untuk kartu portofolio
+            $table->text('description');      // Penjelasan lengkap proyek
+            $table->string('thumbnail_url')->nullable();
             $table->string('demo_url')->nullable();
             $table->string('github_url')->nullable();
+            $table->boolean('is_featured')->default(false);
             $table->timestamps();
         });
     }

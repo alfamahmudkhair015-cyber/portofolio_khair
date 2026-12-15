@@ -4,7 +4,7 @@
 
 @section('content')
     @php
-        $allTech = $projects->flatMap(fn ($pr) => array_map('trim', explode(',', $pr->tech_stack)))->unique()->values();
+        $allTech = $projects->flatMap(fn ($pr) => $pr->skills->pluck('name'))->unique()->values();
     @endphp
 
     <div class="reveal max-w-2xl">

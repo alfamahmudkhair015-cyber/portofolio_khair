@@ -37,8 +37,8 @@
             <div>
                 <p class="text-xs font-bold uppercase tracking-widest text-muted mb-3">Teknologi</p>
                 <div class="flex flex-wrap gap-1.5">
-                    @foreach (explode(',', $project->tech_stack) as $tech)
-                        <span class="chip">{{ trim($tech) }}</span>
+                    @foreach ($project->skills as $skill)
+                        <span class="chip">{{ $skill->name }}</span>
                     @endforeach
                 </div>
             </div>

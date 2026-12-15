@@ -12,7 +12,7 @@
 @endphp
 
 <article {{ $attributes->merge(['class' => 'card card-hover group flex flex-col overflow-hidden']) }}
-         data-tech="{{ strtolower($project->tech_stack) }}">
+         data-tech="{{ strtolower($project->skills->pluck('name')->join(',')) }}">
 
     <a href="{{ route('projects.show', $project) }}" class="block bg-gradient-to-br {{ $tone }} p-5">
         <div class="rounded-lg border border-line bg-bg/90 shadow-lg overflow-hidden">
@@ -32,11 +32,11 @@
         <h3 class="font-bold text-lg leading-snug">
             <a href="{{ route('projects.show', $project) }}" class="hover:text-link transition">{{ $project->title }}</a>
         </h3>
-        <p class="text-muted text-sm mt-2 flex-1 leading-relaxed">{{ \Illuminate\Support\Str::limit($project->description, 105) }}</p>
+        <p class="text-muted text-sm mt-2 flex-1 leading-relaxed">{{ \Illuminate\Support\Str::limit($project->summary, 105) }}</p>
 
         <div class="flex flex-wrap gap-1.5 mt-4">
-            @foreach (explode(',', $project->tech_stack) as $tech)
-                <span class="chip">{{ trim($tech) }}</span>
+            @foreach ($project->skills as $skill)
+                <span class="chip">{{ $skill->name }}</span>
             @endforeach
         </div>
 

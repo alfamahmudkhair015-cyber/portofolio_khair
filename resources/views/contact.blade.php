@@ -21,10 +21,10 @@
         <form action="{{ route('contact.store') }}" method="POST" id="contact-form" class="reveal card md:col-span-3 p-6 md:p-8 space-y-5">
             @csrf
 
-            @foreach (['name' => 'Nama', 'email' => 'Email'] as $field => $label)
+            @foreach (['sender_name' => 'Nama', 'sender_email' => 'Email', 'subject' => 'Subjek'] as $field => $label)
                 <div>
                     <label class="block text-sm font-medium mb-2">{{ $label }}</label>
-                    <input type="{{ $field === 'email' ? 'email' : 'text' }}" name="{{ $field }}" value="{{ old($field) }}"
+                    <input type="{{ $field === 'sender_email' ? 'email' : 'text' }}" name="{{ $field }}" value="{{ old($field) }}"
                            class="w-full bg-bg border border-line rounded-xl px-4 py-3 outline-none focus:border-accent focus:ring-4 focus:ring-accent/15 transition">
                     @error($field) <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
                 </div>
@@ -32,9 +32,9 @@
 
             <div>
                 <label class="block text-sm font-medium mb-2">Pesan</label>
-                <textarea name="message" rows="5"
-                          class="w-full bg-bg border border-line rounded-xl px-4 py-3 outline-none focus:border-accent focus:ring-4 focus:ring-accent/15 transition">{{ old('message') }}</textarea>
-                @error('message') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                <textarea name="body" rows="5"
+                          class="w-full bg-bg border border-line rounded-xl px-4 py-3 outline-none focus:border-accent focus:ring-4 focus:ring-accent/15 transition">{{ old('body') }}</textarea>
+                @error('body') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
             </div>
 
             <button type="submit" id="send-btn" class="btn btn-primary w-full disabled:opacity-60">Kirim Pesan</button>

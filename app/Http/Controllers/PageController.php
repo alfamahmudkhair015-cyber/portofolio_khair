@@ -8,7 +8,7 @@ class PageController extends Controller
 {
     public function home()
     {
-        $projects = Project::latest()->take(3)->get();
+        $projects = Project::with('skills')->latest()->take(3)->get();
 
         return view('home', compact('projects'));
     }
@@ -20,14 +20,15 @@ class PageController extends Controller
 
     public function projects()
     {
-        $projects = Project::latest()->get();
+        $projects = Project::with('skills')->latest()->get();
 
         return view('projects', compact('projects'));
     }
 
     public function show(Project $project)
     {
-        $others = Project::where('id', '!=', $project->id)->latest()->take(2)->get();
+        $project->load('skills');
+        $others = Project::with('skills')->where('id', '!=', $project->id)->latest()->take(2)->get();
 
         return view('project-show', compact('project', 'others'));
     }

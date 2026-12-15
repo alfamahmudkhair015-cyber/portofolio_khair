@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\ContactMessage;
+use App\Models\Message;
 use Illuminate\Http\Request;
 
 class ContactController extends Controller
@@ -10,12 +10,13 @@ class ContactController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'name' => 'required|string|max:100',
-            'email' => 'required|email|max:150',
-            'message' => 'required|string|max:2000',
+            'sender_name' => 'required|string|min:3|max:100',
+            'sender_email' => 'required|email|max:255',
+            'subject' => 'required|string|min:3|max:150',
+            'body' => 'required|string|min:10|max:2000',
         ]);
 
-        ContactMessage::create($data);
+        Message::create($data);
 
         return redirect()->route('contact')->with('success', 'Terima kasih! Pesanmu sudah terkirim.');
     }

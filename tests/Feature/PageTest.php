@@ -2,8 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Models\ContactMessage;
+use App\Models\Message;
 use App\Models\Project;
+use App\Models\Skill;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -22,38 +23,36 @@ class PageTest extends TestCase
     {
         $this->seed();
 
-        $this->get('/projects')->assertOk()->assertSee('Website Wisata Lombok Timur');
+        $this->get('/projects')->assertOk()->assertSee('Website Wisata Lombok Timur')->assertSee('Laravel');
     }
 
-    public function test_detail_project_dan_404(): void
+    public function test_detail_project_memakai_slug_dan_404(): void
     {
-        $project = Project::create([
-            'title' => 'Proyek Uji',
-            'description' => 'Deskripsi uji',
-            'tech_stack' => 'Laravel',
-        ]);
+        $project = Project::factory()->create(['title' => 'Proyek Uji', 'slug' => 'proyek-uji']);
+        $project->skills()->attach(Skill::factory()->create(['name' => 'Laravel']));
 
-        $this->get("/projects/{$project->id}")->assertOk()->assertSee('Proyek Uji');
-        $this->get('/projects/9999')->assertNotFound();
+        $this->get('/projects/proyek-uji')->assertOk()->assertSee('Proyek Uji')->assertSee('Laravel');
+        $this->get('/projects/slug-tidak-ada')->assertNotFound();
     }
 
     public function test_form_kontak_menyimpan_pesan_ke_database(): void
     {
         $this->post('/contact', [
-            'name' => 'Budi',
-            'email' => 'budi@example.com',
-            'message' => 'Halo, tertarik bekerja sama.',
+            'sender_name' => 'Budi',
+            'sender_email' => 'budi@example.com',
+            'subject' => 'Ajakan kolaborasi',
+            'body' => 'Halo, tertarik bekerja sama.',
         ])->assertRedirect(route('contact'))->assertSessionHas('success');
 
-        $this->assertDatabaseHas('contact_messages', ['email' => 'budi@example.com']);
-        $this->assertSame(1, ContactMessage::count());
+        $this->assertDatabaseHas('messages', ['sender_email' => 'budi@example.com', 'is_read' => false]);
+        $this->assertSame(1, Message::count());
     }
 
     public function test_form_kontak_menolak_data_tidak_valid(): void
     {
-        $this->post('/contact', ['name' => '', 'email' => 'bukan-email', 'message' => ''])
-            ->assertSessionHasErrors(['name', 'email', 'message']);
+        $this->post('/contact', ['sender_name' => '', 'sender_email' => 'bukan-email', 'subject' => '', 'body' => ''])
+            ->assertSessionHasErrors(['sender_name', 'sender_email', 'subject', 'body']);
 
-        $this->assertDatabaseCount('contact_messages', 0);
+        $this->assertDatabaseCount('messages', 0);
     }
 }
