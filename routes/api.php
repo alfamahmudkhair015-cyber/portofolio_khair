@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Controllers\Api\Admin\MessageController;
+use App\Http\Controllers\Api\Admin\ProjectController;
+use App\Http\Controllers\Api\Admin\SkillController;
+use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\PortfolioController;
 use Illuminate\Support\Facades\Route;
 
@@ -26,4 +30,28 @@ Route::prefix('portfolio')->group(function () {
     // (lebih dari itu -> 429 Too Many Requests) untuk mencegah spam.
     Route::post('/messages', [PortfolioController::class, 'storeMessage'])
         ->middleware('throttle:5,1');
+});
+
+/*
+|--------------------------------------------------------------------------
+| Autentikasi & Panel Admin (Laravel Sanctum, Bearer Token)
+|--------------------------------------------------------------------------
+*/
+
+// Login dibatasi 5 percobaan/menit per IP untuk memperlambat brute-force password.
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+
+// Semua rute di bawah ini wajib menyertakan header: Authorization: Bearer <token>
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/me', [AuthController::class, 'me']);
+    Route::post('/logout', [AuthController::class, 'logout']);
+
+    Route::prefix('admin')->group(function () {
+        Route::apiResource('projects', ProjectController::class)->except(['create', 'edit']);
+        Route::apiResource('skills', SkillController::class)->only(['index', 'store', 'update', 'destroy']);
+
+        Route::get('/messages', [MessageController::class, 'index']);
+        Route::patch('/messages/{id}/read', [MessageController::class, 'markRead']);
+        Route::delete('/messages/{id}', [MessageController::class, 'destroy']);
+    });
 });

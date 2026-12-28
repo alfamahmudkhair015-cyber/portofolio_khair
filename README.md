@@ -1,6 +1,6 @@
-# Portofolio Khair — Lat-6: Integrasi Frontend & Backend (Fetch API)
+# Portofolio Khair — Lat-7: Panel Admin CRUD & Autentikasi (Laravel Sanctum)
 
-Branch ini menyambungkan **landing page Tailwind** ke **REST API Laravel** memakai **Vanilla JavaScript `fetch()` asynchronous**.
+Branch ini menambahkan **autentikasi Bearer token (Laravel Sanctum)**, **API CRUD terproteksi**, dan **dashboard admin** di atas integrasi Lat-6.
 
 > **Identitas:** Nama: Alfa Mahmud Khair · NPM: *(isi NPM kamu)*
 
@@ -8,45 +8,71 @@ Branch ini menyambungkan **landing page Tailwind** ke **REST API Laravel** memak
 
 ```bash
 composer install
+composer require laravel/sanctum          # jika composer.lock belum memuat Sanctum
 cp .env.example .env
 php artisan key:generate
 touch database/database.sqlite
-php artisan migrate:fresh --seed
+php artisan migrate:fresh --seed          # termasuk tabel personal_access_tokens + akun admin
 npm install && npm run build
-php artisan serve        # buka http://127.0.0.1:8000
+php artisan serve
 ```
 
-## Yang dirender dinamis dari API (`public/js/portfolio-fetch.js`)
+> Catatan: `composer.json` sudah mencantumkan `laravel/sanctum`. Jika `composer install` memberi peringatan *lock file out of date*, jalankan `composer update laravel/sanctum` dan commit `composer.lock`.
 
-| Bagian halaman | Endpoint | Wadah DOM |
-| --- | --- | --- |
-| Skills | `GET /api/portfolio/skills` | `#skills-container` |
-| Proyek + pencarian debounced | `GET /api/portfolio/projects` | `#projects-container`, `#search-project` |
-| Pengalaman | `GET /api/portfolio/experiences` | `#experience-container` |
-| Sertifikat | `GET /api/portfolio/certificates` | `#certificates-container` |
-| Form kontak | `POST /api/portfolio/messages` | `#contact-form` |
-| Statistik GitHub (API eksternal) | `https://api.github.com/users/{username}` | `#github-stats-container` |
+## Akun admin demo
 
-### Pola UX yang diterapkan
+| | |
+| --- | --- |
+| URL login | `/admin/login` |
+| Email | `admin@demo.com` |
+| Password | `password123` |
 
-- **Loading skeleton** (`animate-pulse`) selama data ditarik.
-- **Empty state** bila data kosong atau pencarian tanpa hasil.
-- **Error state + tombol "Coba lagi"** bila request gagal atau timeout (10 detik, `AbortController`).
-- **Debounce 300 ms** pada pencarian proyek (filter di sisi klien).
-- **Form kontak via `POST fetch()`**: error validasi **422** ditampilkan inline per field, **201** memunculkan toast sukses lalu form di-reset, **429** memunculkan toast "terlalu banyak percobaan".
-- **Widget GitHub** di-cache 10 menit di `sessionStorage` (batas 60 request/jam tanpa token) dan disembunyikan diam-diam bila gagal.
+Akun dibuat oleh `AdminSeeder` (password di-hash bcrypt). Untuk mengganti kredensial tanpa mengubah kode, isi `ADMIN_EMAIL`, `ADMIN_PASSWORD`, dan `ADMIN_NAME` di `.env`, lalu jalankan `php artisan db:seed --class=AdminSeeder`.
 
-### Keamanan sisi klien
+## Endpoint
 
-- Semua teks dari API melewati `esc()` sebelum masuk `innerHTML` (anti XSS).
-- URL hanya diterima bila berprotokol `http/https` (`safeUrl()`).
-- Isi awal halaman tetap dirender server (SEO dan pengguna tanpa JavaScript), lalu diganti data API oleh JavaScript.
+| Method | URL | Auth | Fungsi |
+| --- | --- | --- | --- |
+| POST | `/api/login` | publik (maks 5/menit) | Tukar email + password dengan token |
+| GET | `/api/me` | Bearer | Cek sesi |
+| POST | `/api/logout` | Bearer | Cabut token yang sedang dipakai |
+| GET/POST | `/api/admin/projects` | Bearer | Daftar / tambah proyek |
+| GET/PUT/DELETE | `/api/admin/projects/{id}` | Bearer | Detail / ubah / hapus proyek |
+| GET/POST | `/api/admin/skills` | Bearer | Daftar / tambah skill |
+| PUT/DELETE | `/api/admin/skills/{id}` | Bearer | Ubah / hapus skill |
+| GET | `/api/admin/messages` | Bearer | Kotak masuk (+ jumlah belum dibaca) |
+| PATCH | `/api/admin/messages/{id}/read` | Bearer | Tandai sudah dibaca |
+| DELETE | `/api/admin/messages/{id}` | Bearer | Hapus pesan |
 
-## Catatan teknis
+Tanpa/dengan token salah → `401` JSON (`{"status":"error","message":"Unauthenticated. ..."}`), walau klien lupa header `Accept`.
 
-- Landing page ada di `/`; versi klasik server-side ada di `/classic`.
-- Tailwind 4 memindai `public/js/*.js` (`@source` di `resources/css/app.css`) agar class di dalam template literal JavaScript ikut dibuild.
-- Header `Accept: application/json` selalu dikirim agar Laravel membalas JSON (bukan redirect HTML) saat validasi gagal.
+### Contoh
+
+```bash
+# 1) Login, ambil token
+curl -X POST http://127.0.0.1:8000/api/login -H "Accept: application/json" -H "Content-Type: application/json" \
+  -d '{"email":"admin@demo.com","password":"password123"}'
+
+# 2) Pakai token
+curl http://127.0.0.1:8000/api/admin/projects -H "Accept: application/json" -H "Authorization: Bearer 1|xxxxxxxx"
+```
+
+## Dashboard admin
+
+- `/admin/login`: form login (error 401/422/429 ditampilkan inline).
+- `/admin/dashboard`: tiga tab: **Proyek**, **Keahlian**, **Pesan** (badge jumlah belum dibaca).
+- Tambah/ubah lewat modal dengan validasi server inline, hapus lewat **modal konfirmasi** (bukan `confirm()` bawaan browser), toast notifikasi.
+- Respons 401 di mana pun otomatis menghapus token dan mengembalikan ke halaman login.
+- Halaman dashboard hanya kerangka kosong; **semua data diambil lewat API ber-token**.
+
+## Keamanan yang diterapkan
+
+- Password di-hash (bcrypt); pesan login gagal **generik** dan waktu respons disamakan agar email terdaftar tidak bisa ditebak.
+- Rate limit login 5/menit/IP; token **kedaluwarsa** otomatis (`SANCTUM_TOKEN_EXPIRATION`, default 1440 menit) dan dicabut saat logout.
+- Validasi server: URL hanya `http/https` (menolak `javascript:`), `exists:skills,id`, slug unik, `strip_tags()` pada teks.
+- Frontend: semua data lewat `esc()` sebelum `innerHTML`; isi pesan ditampilkan dengan `textContent`.
+- Halaman admin diberi `noindex, nofollow`.
+- Catatan jujur: token di `localStorage` rentan jika situs terkena XSS. Karena itu seluruh input disanitasi dan semua output di-escape.
 
 ## Pengujian
 
@@ -54,6 +80,6 @@ php artisan serve        # buka http://127.0.0.1:8000
 php artisan test
 ```
 
-### Bukti visual
+### Bukti pengujian
 
-*(Tempel screenshot: skeleton loading, kartu proyek dari API, hasil pencarian, error 422 inline, toast sukses, widget GitHub, dan tab Network DevTools.)*
+*(Tempel screenshot: login gagal, login sukses + token di Postman, akses tanpa token → 401, dashboard dengan tabel proyek/skill/pesan, modal tambah/edit, dan konfirmasi hapus.)*

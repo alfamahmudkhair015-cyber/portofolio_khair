@@ -3,7 +3,9 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -14,9 +16,33 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Tamu yang membuka rute web terproteksi diarahkan ke halaman login admin; untuk /api/*
+        // tidak ada redirect (ditangani sebagai JSON 401 pada withExceptions di bawah).
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('api/*') ? null : '/admin/login');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // 401: token tidak ada / salah / kedaluwarsa pada rute /api/*
+        $exceptions->render(function (AuthenticationException $e, Request $request) {
+            if ($request->is('api/*')) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Unauthenticated. Sertakan Bearer token yang valid.',
+                    'data' => null,
+                ], 401);
+            }
+        });
+
+        // 422: validasi gagal pada rute /api/* memakai amplop yang sama dengan endpoint POST publik
+        $exceptions->render(function (ValidationException $e, Request $request) {
+            if ($request->is('api/*')) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Validasi data gagal. Silakan periksa kembali form isian Anda.',
+                    'errors' => $e->errors(),
+                ], 422);
+            }
+        });
+
         // 404 untuk rute /api/* selalu memakai amplop JSON yang konsisten
         // (termasuk saat Model tidak ditemukan lewat firstOrFail()).
         $exceptions->render(function (NotFoundHttpException $e, Request $request) {

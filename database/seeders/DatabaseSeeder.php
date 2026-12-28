@@ -15,6 +15,7 @@ class DatabaseSeeder extends Seeder
             ProjectSeeder::class,
             ExperienceSeeder::class,
             CertificateSeeder::class,
+            AdminSeeder::class,
         ]);
     }
 }
