@@ -28,7 +28,7 @@ class DatabaseSchemaTest extends TestCase
 
         $this->assertSame(1, Profile::count());
         $this->assertGreaterThan(0, Skill::count());
-        $this->assertSame(4, Project::count());
+        $this->assertSame(7, Project::count());
         $this->assertGreaterThan(0, Experience::count());
         $this->assertGreaterThan(0, Certificate::count());
 
@@ -42,7 +42,7 @@ class DatabaseSchemaTest extends TestCase
         $this->seed();
         $this->seed();
 
-        $this->assertSame(4, Project::count());
+        $this->assertSame(7, Project::count());
         $this->assertSame(1, Profile::count());
     }
 

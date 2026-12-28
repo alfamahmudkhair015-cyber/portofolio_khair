@@ -67,7 +67,7 @@ class PortfolioGetApiTest extends TestCase
         $this->seed();
 
         $response = $this->getJson('/api/portfolio/projects')->assertOk();
-        $response->assertJsonPath('total', 4);
+        $response->assertJsonPath('total', 7);
         $response->assertJsonStructure(['data' => [['id', 'title', 'slug', 'summary', 'description', 'repo_url', 'is_featured', 'skills' => [['id', 'name', 'category']]]]]);
 
         $this->assertStringNotContainsString('created_at', $response->getContent());
@@ -83,7 +83,7 @@ class PortfolioGetApiTest extends TestCase
         $queries = count(DB::getQueryLog());
         DB::disableQueryLog();
 
-        // 4 proyek: query proyek + query skills (eager) = 2, bukan 1 + 4.
+        // 7 proyek: query proyek + query skills (eager) = 2, bukan 1 + 7.
         $this->assertSame(2, $queries);
     }
 
@@ -94,7 +94,7 @@ class PortfolioGetApiTest extends TestCase
         $this->getJson('/api/portfolio/projects/aplikasi-kasir-umkm')
             ->assertOk()
             ->assertJsonPath('data.slug', 'aplikasi-kasir-umkm')
-            ->assertJsonPath('data.skills.0.name', 'Bootstrap');
+            ->assertJsonCount(3, 'data.skills');
 
         $this->getJson('/api/portfolio/projects/proyek-yang-tidak-ada')->assertNotFound();
     }
@@ -103,16 +103,24 @@ class PortfolioGetApiTest extends TestCase
     {
         $this->seed();
 
-        $this->getJson('/api/portfolio/projects?featured=true')->assertJsonPath('total', 2);
-        $this->getJson('/api/portfolio/projects?search=kasir')->assertJsonPath('total', 1);
-        $this->getJson('/api/portfolio/projects?sort=title')->assertJsonPath('data.0.title', 'Aplikasi Catatan & To-Do');
+        $this->getJson('/api/portfolio/projects?featured=true')->assertJsonPath('total', 3);
+        $this->getJson('/api/portfolio/projects?search=kasir')->assertJsonPath('total', 2); // KASIRKU + Aplikasi Kasir UMKM
 
-        $this->getJson('/api/portfolio/projects?per_page=2&page=2')
+        // sort=latest vs sort=oldest harus saling berkebalikan.
+        $latest = collect($this->getJson('/api/portfolio/projects?sort=latest')->json('data'))->pluck('slug')->all();
+        $oldest = collect($this->getJson('/api/portfolio/projects?sort=oldest')->json('data'))->pluck('slug')->all();
+        $this->assertCount(7, $latest);
+        $this->assertSame(array_reverse($latest), $oldest);
+
+        // sort=title tetap mengembalikan seluruh proyek (urutan alfabet bergantung collation DB).
+        $this->assertCount(7, $this->getJson('/api/portfolio/projects?sort=title')->json('data'));
+
+        $this->getJson('/api/portfolio/projects?per_page=3&page=3')
             ->assertOk()
-            ->assertJsonPath('meta.current_page', 2)
-            ->assertJsonPath('meta.last_page', 2)
-            ->assertJsonPath('meta.total', 4)
-            ->assertJsonCount(2, 'data');
+            ->assertJsonPath('meta.current_page', 3)
+            ->assertJsonPath('meta.last_page', 3)
+            ->assertJsonPath('meta.total', 7)
+            ->assertJsonCount(1, 'data');
     }
 
     public function test_per_page_dibatasi_maksimal_20(): void

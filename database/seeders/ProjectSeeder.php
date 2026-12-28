@@ -11,12 +11,38 @@ class ProjectSeeder extends Seeder
     public function run(): void
     {
         $projects = [
+            // --- Proyek yang tampil di landing page (sama dengan config/portfolio.php) ---
+            [
+                'title' => 'ARUNIKA',
+                'slug' => 'arunika',
+                'summary' => 'Aplikasi pemesanan tiket wisata dengan antarmuka modern dan pengalaman pengguna yang intuitif.',
+                'description' => 'Tourism Booking Platform: aplikasi pemesanan tiket wisata dengan antarmuka modern dan pengalaman pengguna yang intuitif.',
+                'is_featured' => true,
+                'skills' => ['Flutter', 'Dart', 'Firebase'],
+            ],
+            [
+                'title' => 'KASIRKU',
+                'slug' => 'kasirku',
+                'summary' => 'Aplikasi kasir untuk mengelola produk, pencarian, dan transaksi penjualan.',
+                'description' => 'Cashier Management: aplikasi kasir untuk mengelola produk, pencarian, dan transaksi penjualan.',
+                'is_featured' => true,
+                'skills' => ['Flutter', 'Dart', 'SQLite'],
+            ],
+            [
+                'title' => 'DIGITAL PLAYGROUND',
+                'slug' => 'digital-playground',
+                'summary' => 'Eksperimen website interaktif dengan fokus pada desain visual dan pengalaman pengguna.',
+                'description' => 'Web Experience: eksperimen website interaktif dengan fokus pada desain visual dan pengalaman pengguna.',
+                'is_featured' => true,
+                'skills' => ['Laravel', 'PHP', 'JavaScript'],
+            ],
+            // --- Proyek lain ---
             [
                 'title' => 'Website Wisata Lombok Timur',
                 'slug' => 'website-wisata-lombok-timur',
                 'summary' => 'Website informasi destinasi wisata Lombok Timur lengkap dengan kategori dan peta lokasi.',
                 'description' => 'Website informasi destinasi wisata Lombok Timur lengkap dengan kategori, detail tempat, dan peta lokasi. Dibuat untuk mempromosikan wisata daerah.',
-                'is_featured' => true,
+                'is_featured' => false,
                 'skills' => ['Laravel', 'MySQL', 'Tailwind CSS'],
             ],
             [
@@ -24,7 +50,7 @@ class ProjectSeeder extends Seeder
                 'slug' => 'aplikasi-kasir-umkm',
                 'summary' => 'Aplikasi kasir sederhana untuk usaha kecil: produk, transaksi, stok, dan laporan harian.',
                 'description' => 'Aplikasi kasir sederhana untuk usaha kecil: kelola produk, transaksi penjualan, stok, dan laporan harian.',
-                'is_featured' => true,
+                'is_featured' => false,
                 'skills' => ['Laravel', 'MySQL', 'Bootstrap'],
             ],
             [
