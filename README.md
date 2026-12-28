@@ -1,85 +1,107 @@
-# Portofolio Khair — Lat-7: Panel Admin CRUD & Autentikasi (Laravel Sanctum)
+# 🌐 Website Portofolio Mahasiswa (Live Production)
 
-Branch ini menambahkan **autentikasi Bearer token (Laravel Sanctum)**, **API CRUD terproteksi**, dan **dashboard admin** di atas integrasi Lat-6.
+* **URL Website Live :** `https://[nama-proyek].up.railway.app` ← *ISI setelah deploy*
+* **Status Hosting   :** ⚪ *Belum di-deploy. Ubah menjadi 🟢 Online & Terenkripsi HTTPS setelah deploy berhasil*
+* **Branch penilaian :** `Lat-8_Deployment`
+
+## 🔑 Kredensial Akun Demo Pengujian Admin (Latihan 8)
+
+* **URL Login Admin  :** `https://[nama-proyek].up.railway.app/admin/login`
+* **Email Admin      :** `admin@demo.com`
+* **Kata Sandi       :** `password123`
+
+> Akun ini khusus demo penilaian. Setelah dinilai, ganti dengan mengisi `ADMIN_EMAIL` / `ADMIN_PASSWORD` di environment hosting lalu jalankan `php artisan db:seed --class=AdminSeeder --force`.
 
 > **Identitas:** Nama: Alfa Mahmud Khair · NPM: *(isi NPM kamu)*
 
-## Cara menjalankan
+---
+
+# Lat-8: Deployment Cloud, Cloud Database & Production Hardening
+
+## ⚠️ Langkah WAJIB sebelum deploy pertama
+
+`composer.json` sudah memuat `laravel/sanctum`, tetapi `composer.lock` di repo belum diperbarui. Jalankan sekali di komputermu, lalu commit:
 
 ```bash
-composer install
-composer require laravel/sanctum          # jika composer.lock belum memuat Sanctum
-cp .env.example .env
-php artisan key:generate
-touch database/database.sqlite
-php artisan migrate:fresh --seed          # termasuk tabel personal_access_tokens + akun admin
-npm install && npm run build
-php artisan serve
+composer update laravel/sanctum
+git add composer.lock && git commit -m "chore: perbarui composer.lock (Sanctum)"
 ```
 
-> Catatan: `composer.json` sudah mencantumkan `laravel/sanctum`. Jika `composer install` memberi peringatan *lock file out of date*, jalankan `composer update laravel/sanctum` dan commit `composer.lock`.
+Tanpa ini, `composer install --no-dev` di server tidak memasang Sanctum dan aplikasi error.
 
-## Akun admin demo
+## Berkas yang ditambahkan di branch ini
 
-| | |
+| Berkas | Fungsi |
 | --- | --- |
-| URL login | `/admin/login` |
-| Email | `admin@demo.com` |
-| Password | `password123` |
+| `Procfile`, `nixpacks.toml` | Menjalankan aplikasi di **Railway** (build, migrasi otomatis, cache, serve) |
+| `Dockerfile`, `docker/start.sh`, `render.yaml`, `.dockerignore` | Menjalankan aplikasi di **Render** (Apache + PHP 8.3, document root `public/`) |
+| `.env.production.example` | Daftar variabel production (tanpa rahasia asli) |
+| `app/Http/Middleware/SecurityHeaders.php` | Header keamanan di semua respons |
+| `public/.htaccess` | Memblokir semua berkas tersembunyi (`.env`, `.git`, ...) |
+| `public/build/` | Aset Tailwind/Vite hasil `npm run build`, **ikut di-commit** |
 
-Akun dibuat oleh `AdminSeeder` (password di-hash bcrypt). Untuk mengganti kredensial tanpa mengubah kode, isi `ADMIN_EMAIL`, `ADMIN_PASSWORD`, dan `ADMIN_NAME` di `.env`, lalu jalankan `php artisan db:seed --class=AdminSeeder`.
+## Jalur A: Railway
 
-## Endpoint
+1. Buat database MySQL di Railway/Aiven/TiDB (atau PostgreSQL di Supabase/Neon). Catat host, port, nama DB, user, password.
+2. Railway → **New Project → Deploy from GitHub repo** → pilih repo ini, branch **`Lat-8_Deployment`**.
+3. Tab **Variables**: salin isi `.env.production.example` dan isi nilainya. `APP_KEY` didapat dari `php artisan key:generate --show` di komputer lokal.
+4. **Settings → Networking → Generate Domain** untuk mendapat URL `https://...up.railway.app`, lalu isi `APP_URL` dengan URL itu.
+5. Setelah status 🟢 Active, jalankan **sekali** di Console/CLI Railway:
+   ```bash
+   php artisan db:seed --force
+   ```
+   Migrasi sudah otomatis di perintah start (`migrate --force`). Seeder sengaja **tidak** otomatis agar data yang kamu edit lewat panel admin tidak tertimpa setiap deploy.
 
-| Method | URL | Auth | Fungsi |
-| --- | --- | --- | --- |
-| POST | `/api/login` | publik (maks 5/menit) | Tukar email + password dengan token |
-| GET | `/api/me` | Bearer | Cek sesi |
-| POST | `/api/logout` | Bearer | Cabut token yang sedang dipakai |
-| GET/POST | `/api/admin/projects` | Bearer | Daftar / tambah proyek |
-| GET/PUT/DELETE | `/api/admin/projects/{id}` | Bearer | Detail / ubah / hapus proyek |
-| GET/POST | `/api/admin/skills` | Bearer | Daftar / tambah skill |
-| PUT/DELETE | `/api/admin/skills/{id}` | Bearer | Ubah / hapus skill |
-| GET | `/api/admin/messages` | Bearer | Kotak masuk (+ jumlah belum dibaca) |
-| PATCH | `/api/admin/messages/{id}/read` | Bearer | Tandai sudah dibaca |
-| DELETE | `/api/admin/messages/{id}` | Bearer | Hapus pesan |
+## Jalur B: Render
 
-Tanpa/dengan token salah → `401` JSON (`{"status":"error","message":"Unauthenticated. ..."}`), walau klien lupa header `Accept`.
+1. Render → **New → Blueprint** → pilih repo, branch `Lat-8_Deployment` (membaca `render.yaml`).
+2. Isi variabel bertanda *sync: false* (`APP_KEY`, `APP_URL`, `DB_*`) di dashboard.
+3. Setelah deploy, buka **Shell** dan jalankan `php artisan db:seed --force` sekali.
 
-### Contoh
+> Catatan: Aiven MySQL mewajibkan SSL; unggah `ca.pem` dan isi `MYSQL_ATTR_SSL_CA`. Berkas Docker/Render/Nixpacks di repo ini disusun mengikuti dokumentasi masing-masing platform, tetapi belum dijalankan di lingkungan hosting sungguhan oleh pembuatnya, jadi periksa log build pertama.
+
+## Production Hardening yang diterapkan
+
+| Aspek | Penerapan |
+| --- | --- |
+| Debug mati | `APP_DEBUG=false`, `APP_ENV=production`, `LOG_CHANNEL=stderr` (detail galat hanya di log server) |
+| Berkas sensitif | Document root = `public/`; `.htaccess` menolak semua dotfile; `/.env` → 403/404 |
+| HTTPS | `URL::forceScheme('https')`, `trustProxies` (di belakang proxy PaaS), HSTS di production, `SESSION_SECURE_COOKIE=true` |
+| Header keamanan | `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, HSTS |
+| CORS | Di production default hanya `APP_URL` (landing page dan API satu domain) |
+| Rahasia | `.env` di `.gitignore`; semua rahasia hanya di Variables hosting |
+| Brute-force & spam | Login 5/menit, kirim pesan 5/menit, API admin 60/menit; token Sanctum kedaluwarsa 24 jam |
+| Performa | `config:cache`, `route:cache`, `view:cache`, `composer --no-dev --optimize-autoloader`, aset di-minify |
+
+Alias `GET /api/projects` disediakan untuk pengecekan cepat (setara `/api/portfolio/projects`).
+
+## Verifikasi setelah deploy (Gate Checkpoint 2)
 
 ```bash
-# 1) Login, ambil token
-curl -X POST http://127.0.0.1:8000/api/login -H "Accept: application/json" -H "Content-Type: application/json" \
-  -d '{"email":"admin@demo.com","password":"password123"}'
-
-# 2) Pakai token
-curl http://127.0.0.1:8000/api/admin/projects -H "Accept: application/json" -H "Authorization: Bearer 1|xxxxxxxx"
+curl -I https://[URL-LIVE]/api/projects      # HTTP 200
+curl -I https://[URL-LIVE]/.env              # HTTP 403 atau 404
+curl -I https://[URL-LIVE]/rute-palsu-123    # 404 bersih, tanpa stack trace
+curl -I https://[URL-LIVE]/ | grep -i -E "strict-transport|x-frame"
 ```
 
-## Dashboard admin
+Cek juga manual: landing page memuat proyek/skill dari Cloud DB, form kontak menampilkan toast sukses, login admin di production berhasil, dan tampilan baik di ponsel asli.
 
-- `/admin/login`: form login (error 401/422/429 ditampilkan inline).
-- `/admin/dashboard`: tiga tab: **Proyek**, **Keahlian**, **Pesan** (badge jumlah belum dibaca).
-- Tambah/ubah lewat modal dengan validasi server inline, hapus lewat **modal konfirmasi** (bukan `confirm()` bawaan browser), toast notifikasi.
-- Respons 401 di mana pun otomatis menghapus token dan mengembalikan ke halaman login.
-- Halaman dashboard hanya kerangka kosong; **semua data diambil lewat API ber-token**.
+## Mengapa `APP_DEBUG=false` wajib di production? *(tulis ulang dengan kata-katamu sendiri)*
 
-## Keamanan yang diterapkan
+Saat `APP_DEBUG=true`, setiap galat menampilkan halaman debug yang memuat path server, potongan kode, dan variabel lingkungan (kadang kredensial database). Penyerang bisa memakainya untuk memetakan sistem. Dengan `false`, pengunjung hanya melihat pesan umum, sedangkan detail teknis tersimpan di log server. Test `test_error_server_di_api_tidak_membocorkan_stack_trace` membuktikan pesan galat internal tidak ikut terkirim.
 
-- Password di-hash (bcrypt); pesan login gagal **generik** dan waktu respons disamakan agar email terdaftar tidak bisa ditebak.
-- Rate limit login 5/menit/IP; token **kedaluwarsa** otomatis (`SANCTUM_TOKEN_EXPIRATION`, default 1440 menit) dan dicabut saat logout.
-- Validasi server: URL hanya `http/https` (menolak `javascript:`), `exists:skills,id`, slug unik, `strip_tags()` pada teks.
-- Frontend: semua data lewat `esc()` sebelum `innerHTML`; isi pesan ditampilkan dengan `textContent`.
-- Halaman admin diberi `noindex, nofollow`.
-- Catatan jujur: token di `localStorage` rentan jika situs terkena XSS. Karena itu seluruh input disanitasi dan semua output di-escape.
-
-## Pengujian
+## Pengujian lokal
 
 ```bash
+composer install && cp .env.example .env && php artisan key:generate
+touch database/database.sqlite && php artisan migrate:fresh --seed
+npm install && npm run build
 php artisan test
 ```
 
-### Bukti pengujian
+### Bukti (tempel screenshot)
 
-*(Tempel screenshot: login gagal, login sukses + token di Postman, akses tanpa token → 401, dashboard dengan tabel proyek/skill/pesan, modal tambah/edit, dan konfirmasi hapus.)*
+1. Website live dengan ikon gembok HTTPS.
+2. Dashboard hosting: status 🟢 Active, branch `Lat-8_Deployment`, domain publik.
+3. Hasil `curl -I` untuk `/api/projects` (200) dan `/.env` (403/404).
+4. Halaman 404 bersih (tanpa stack trace) dan dashboard admin yang berjalan di production.

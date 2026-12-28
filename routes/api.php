@@ -32,6 +32,9 @@ Route::prefix('portfolio')->group(function () {
         ->middleware('throttle:5,1');
 });
 
+// Alias singkat untuk pengecekan cepat (mis. `curl -I https://domain/api/projects`).
+Route::get('/projects', [PortfolioController::class, 'projects']);
+
 /*
 |--------------------------------------------------------------------------
 | Autentikasi & Panel Admin (Laravel Sanctum, Bearer Token)
@@ -42,7 +45,7 @@ Route::prefix('portfolio')->group(function () {
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
 
 // Semua rute di bawah ini wajib menyertakan header: Authorization: Bearer <token>
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
 

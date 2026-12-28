@@ -1,0 +1,20 @@
+# Konfigurasi build Railway (Nixpacks).
+# Document root server = folder public/, sehingga /.env tidak pernah ikut dilayani.
+
+[phases.setup]
+nixPkgs = ['php83', 'php83Extensions.pdo_mysql', 'php83Extensions.pdo_pgsql', 'php83Extensions.mbstring', 'php83Extensions.tokenizer', 'php83Extensions.xml', 'php83Extensions.curl', 'composer', 'nodejs_20']
+
+[phases.install]
+cmds = [
+    'composer install --no-dev --optimize-autoloader --no-interaction',
+    'npm ci'
+]
+
+[phases.build]
+cmds = ['npm run build']
+
+[start]
+# migrate --force: aman diulang (hanya menjalankan migrasi yang belum ada).
+# Seeder TIDAK dijalankan otomatis agar edit lewat panel admin tidak tertimpa: jalankan
+# `php artisan db:seed --force` SEKALI secara manual setelah deploy pertama.
+cmd = 'php artisan migrate --force && php artisan config:cache && php artisan route:cache && php artisan view:cache && php artisan serve --host=0.0.0.0 --port=$PORT'

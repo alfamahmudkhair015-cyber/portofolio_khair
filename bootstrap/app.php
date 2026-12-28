@@ -3,6 +3,7 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -18,6 +19,13 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Tamu yang membuka rute web terproteksi diarahkan ke halaman login admin; untuk /api/*
         // tidak ada redirect (ditangani sebagai JSON 401 pada withExceptions di bawah).
+        // Di PaaS (Railway/Render) aplikasi berada di belakang reverse proxy yang menangani HTTPS.
+        // Percayai header X-Forwarded-* agar Laravel tahu request aslinya HTTPS (URL, cookie secure, HSTS).
+        $middleware->trustProxies(at: '*');
+
+        // Header keamanan untuk seluruh respons.
+        $middleware->append(SecurityHeaders::class);
+
         $middleware->redirectGuestsTo(fn (Request $request) => $request->is('api/*') ? null : '/admin/login');
     })
     ->withExceptions(function (Exceptions $exceptions): void {

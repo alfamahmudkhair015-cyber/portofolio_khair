@@ -6,8 +6,9 @@
 |--------------------------------------------------------------------------
 | Frontend yang dilayani dari domain/port berbeda dari API butuh izin CORS.
 | Asal (origin) yang diizinkan diatur lewat CORS_ALLOWED_ORIGINS di .env,
-| dipisah koma. Default '*' HANYA untuk pengembangan lokal. Di production
-| isi dengan domain aplikasimu, mis. https://portofolio-kamu.up.railway.app
+| dipisah koma. Default '*' HANYA untuk pengembangan lokal. Di production (APP_ENV=production)
+| default otomatis menjadi APP_URL, mis. https://portofolio-kamu.up.railway.app.
+| Landing page dan API satu domain (same-origin), sehingga CORS longgar tidak diperlukan.
 */
 
 return [
@@ -17,7 +18,7 @@ return [
 
     'allowed_origins' => array_values(array_filter(array_map(
         'trim',
-        explode(',', env('CORS_ALLOWED_ORIGINS', '*'))
+        explode(',', env('CORS_ALLOWED_ORIGINS', env('APP_ENV') === 'production' ? env('APP_URL', '') : '*'))
     ))),
 
     'allowed_origins_patterns' => [],
