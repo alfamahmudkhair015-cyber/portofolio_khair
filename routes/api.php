@@ -1,10 +1,12 @@
 <?php
 
 use App\Http\Controllers\Api\Admin\MessageController;
-use App\Http\Controllers\Api\Admin\ProjectController;
+use App\Http\Controllers\Api\Admin\ProjectController as AdminProjectController;
 use App\Http\Controllers\Api\Admin\SkillController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\ContactMessageController;
 use App\Http\Controllers\Api\PortfolioController;
+use App\Http\Controllers\Api\ProjectController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -33,7 +35,12 @@ Route::prefix('portfolio')->group(function () {
 });
 
 // Alias singkat untuk pengecekan cepat (mis. `curl -I https://domain/api/projects`).
-Route::get('/projects', [PortfolioController::class, 'projects']);
+Route::get('/projects', [ProjectController::class, 'index']);
+Route::get('/projects/{id}', [ProjectController::class, 'show']);
+
+// Alias API sederhana untuk form kontak.
+Route::post('/contact-messages', [ContactMessageController::class, 'store'])
+    ->middleware('throttle:10,1');
 
 /*
 |--------------------------------------------------------------------------
@@ -50,7 +57,7 @@ Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
 
     Route::prefix('admin')->group(function () {
-        Route::apiResource('projects', ProjectController::class)->except(['create', 'edit']);
+        Route::apiResource('projects', AdminProjectController::class)->except(['create', 'edit']);
         Route::apiResource('skills', SkillController::class)->only(['index', 'store', 'update', 'destroy']);
 
         Route::get('/messages', [MessageController::class, 'index']);

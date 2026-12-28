@@ -10,6 +10,11 @@ class ProjectSeeder extends Seeder
 {
     public function run(): void
     {
+        // Bersihkan baris proyek lama yang tidak memiliki ringkasan dan relasi skill.
+        Project::whereNull('summary')
+            ->whereDoesntHave('skills')
+            ->delete();
+
         $projects = [
             // --- Proyek yang tampil di landing page (sama dengan config/portfolio.php) ---
             [
@@ -73,6 +78,7 @@ class ProjectSeeder extends Seeder
 
         foreach ($projects as $data) {
             $skillNames = $data['skills'];
+            $data['tech_stack'] = implode(', ', $skillNames);
             unset($data['skills']);
 
             $project = Project::updateOrCreate(['slug' => $data['slug']], $data);
